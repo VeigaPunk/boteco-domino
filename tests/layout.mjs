@@ -1,7 +1,7 @@
 // The line on the table: across many played rounds no two tiles overlap, every joint shows matching numbers side by
 // side, and the snake stays on the table. Run: node tests/layout.mjs
 import * as L from '../logic.js';
-import { layoutLine, ghostSpot, BOARD, UNITS } from '../src/layout.js';
+import { layoutLine, ghostSpot, BOARD, CORNERS, UNITS } from '../src/layout.js';
 
 let checks = 0;
 const fail = (what, extra) => { console.error('FAILED: ' + what, extra ?? ''); process.exit(1); };
@@ -34,7 +34,11 @@ function inspect(chain, origin, tag) {
     const d = Math.min(...pa.flatMap(p => pb.map(q => dist(p, q))));
     ok(Math.abs(d - l.u) < 0.01 || (dbl(A.t) !== dbl(B.t) && Math.abs(d - l.u) < 0.01), `joint ${i} is not side by side (${tag}): ${d} vs ${l.u}`, JSON.stringify({ chain, origin, u: l.u, a: l.spots[i], b: l.spots[i + 1] }));
   }
-  if (l.fits) for (const s of sh) ok(s.x0 >= BOARD.left - 0.01 && s.x1 <= BOARD.right + 0.01 && s.y0 >= BOARD.top - 0.01 && s.y1 <= BOARD.bottom + 0.01, `a tile leaves the table (${tag})`, JSON.stringify({ chain, origin, u: l.u, s }));
+  if (l.fits) for (const s of sh) {
+    ok(s.x0 >= BOARD.left - 0.01 && s.x1 <= BOARD.right + 0.01 && s.y0 >= BOARD.top - 0.01 && s.y1 <= BOARD.bottom + 0.01, `a tile leaves the table (${tag})`, JSON.stringify({ chain, origin, u: l.u, s }));
+    // The glasses, the caps and the peanuts stand in two corners: no tile may lie under them.
+    for (const [name, k] of Object.entries(CORNERS)) ok(!(s.x0 < k.x1 && k.x0 < s.x1 && s.y0 < k.y1 && k.y0 < s.y1), `a tile lies in the ${name} corner (${tag})`, JSON.stringify({ chain, origin, u: l.u, s }));
+  }
   return l;
 }
 

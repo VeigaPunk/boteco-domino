@@ -1,6 +1,6 @@
 // The backdrop, painted once per size on a canvas and then only copied: a bar table seen from above, on a floor of
 // patterned cement tiles, under one warm lamp. The domino tiles, plates and controls are DOM on top of it.
-import { TABLE, BOARD, HAND, handXs } from './layout.js';
+import { TABLE, BOARD, CORNERS, HAND, handXs } from './layout.js';
 import { paintTile } from './tiles.js';
 import { tileId } from '../logic.js';
 
@@ -94,9 +94,10 @@ function scene(g, decor) {
   g.strokeStyle = 'rgba(20,10,2,.55)'; g.lineWidth = 2; g.beginPath(); g.roundRect(T.x, T.y, T.w, T.h, T.r); g.stroke();
   // Marks of other evenings.
   ring(g, 300, 150, 19); ring(g, 318, 163, 19); ring(g, 640, 290, 19); ring(g, 560, 128, 16);
-  // Things on the table, in the two corners the line reaches last.
-  glass(g, T.x + T.w - 40, T.y + 36); cap(g, T.x + T.w - 78, T.y + 24, '#d8452f'); cap(g, T.x + T.w - 26, T.y + 76, '#e0a93a');
-  saucer(g, T.x + 44, T.y + T.h - 40); glass(g, T.x + 96, T.y + T.h - 28);
+  // Things on the table, inside the two corners the line keeps out of (CORNERS in layout.js).
+  const a = CORNERS.topRight, b = CORNERS.bottomLeft;
+  glass(g, a.x1 - 38, a.y0 + 34); cap(g, a.x0 + 14, a.y1 - 20, '#d8452f'); cap(g, a.x1 - 26, a.y1 - 14, '#e0a93a');
+  saucer(g, b.x0 + 44, b.y1 - 40); glass(g, b.x0 + 96, b.y1 - 28);
   // The lamp.
   const light = g.createRadialGradient(BOARD.cx, BOARD.cy - 10, 40, BOARD.cx, BOARD.cy, 520);
   light.addColorStop(0, 'rgba(255,214,140,.20)'); light.addColorStop(0.35, 'rgba(255,200,120,.05)'); light.addColorStop(0.6, 'rgba(5,12,20,.25)'); light.addColorStop(1, 'rgba(3,8,14,.72)');

@@ -452,7 +452,9 @@ function paintSlate() {
     $('sl-us-t').innerHTML = chalk(v.score[mine]); $('sl-them-t').innerHTML = chalk(v.score[1 - mine]);
     $('slate').setAttribute('aria-label', `${t('aria.score')}: ${teamName(v, mine)} ${v.score[mine]}, ${teamName(v, 1 - mine)} ${v.score[1 - mine]}`);
   }
-  setText($('hud-round'), [t('hud.round', { n: v.round }), t('hud.target', { n: v.rules.target }), v.carry ? t('hud.carry', { n: v.carry }) : ''].filter(Boolean).join(' · '));
+  // Beside the score: the round, the target, and what a carried tie adds.
+  const info = [t('hud.round', { n: v.round }), t('hud.target', { n: v.rules.target }), v.carry ? t('hud.carry', { n: v.carry }) : ''];
+  if ($('hud-round').key !== info.join('|')) { $('hud-round').key = info.join('|'); $('hud-round').replaceChildren(...info.filter(Boolean).map((x, i) => make(i ? 'span' : 'b', i === 2 ? 'carry' : '', x))); }
 }
 function paintTable(animate = false) {
   if (!view || screen !== 'table') return;

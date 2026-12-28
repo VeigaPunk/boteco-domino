@@ -5,7 +5,11 @@ export const STAGE = { w: 960, h: 540 };
 // The table top, and the part of it the line of tiles may use.
 export const TABLE = { x: 150, y: 82, w: 660, h: 270, r: 30 };
 export const BOARD = { left: 176, right: 784, top: 96, bottom: 338, cx: 480, cy: 217 };
+// The two corners where things stand on the table (the glass and bottle caps, the peanuts and the other glass).
+// The line reaches them last, on its way back along the top and the bottom, and stops short of them.
+export const CORNERS = { topRight: { x0: 746, y0: TABLE.y, x1: TABLE.x + TABLE.w, y1: 174 }, bottomLeft: { x0: TABLE.x, y0: 282, x1: 272, y1: TABLE.y + TABLE.h } };
 export const HAND = { y: 422, w: 52, h: 104, gap: 8 };
+BOARD.backRight = CORNERS.topRight.x0 - 4; BOARD.backLeft = CORNERS.bottomLeft.x1 + 4;
 export const UNITS = [24, 22, 20, 18, 16, 14]; // half a tile on the table, tried from the largest
 
 // Where everyone sits, seen from seat `self`: you at the bottom, the next to play on your right, your partner
@@ -69,7 +73,8 @@ function walk(entries, start, dir, vert, u, box, rightArm) {
     } else if (phase === 1) {
       if (leg < 1) { inline(e, true); leg++; } else { corner(e, { x: -dir, y: 0 }); phase = 2; }
     } else {
-      const room = dir > 0 ? (c.x - len) - box.left : box.right - (c.x + len);
+      // The way back: the right arm runs left along the bottom, the left arm right along the top.
+      const room = dir > 0 ? (c.x - len) - (box.backLeft ?? box.left) : (box.backRight ?? box.right) - (c.x + len);
       if (room < 0) fits = false;
       inline(e);
     }
