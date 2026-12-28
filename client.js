@@ -49,9 +49,9 @@ for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.da
 for (const el of document.querySelectorAll('[data-a]')) el.setAttribute('aria-label', t(el.dataset.a));
 for (const el of document.querySelectorAll('[data-p]')) el.placeholder = t(el.dataset.p);
 // The rules. These strings carry markup from src/i18n.js only.
-function paintRules() {
+function paintRules(target = settings.target) {
   const fill = (root, key, n, vars) => { root.replaceChildren(...Array.from({ length: n }, (_, i) => { const li = document.createElement('li'); li.innerHTML = t(key + (i + 1), vars); return li; })); };
-  fill($('intro-rules'), 'intro.', 3, { n: settings.target }); fill($('how-list'), 'how.', 7);
+  fill($('intro-rules'), 'intro.', 3, { n: settings.target }); fill($('how-list'), 'how.', 7, { n: target });
   $('how-sub').innerHTML = t('how.sub');
 }
 
@@ -880,7 +880,7 @@ function showJoin(code = '') {
 
 // ---------- buttons ----------
 const on = (id, fn) => $(id).addEventListener('click', e => { audio.unlock(); audio.sfx('click'); fn(e); });
-on('btn-menu', openMenu); on('tm-back', () => setOverlay(null)); on('tm-how', () => setOverlay('help')); on('tm-leave', leaveTable);
+on('btn-menu', openMenu); on('tm-back', () => setOverlay(null)); on('tm-how', () => { paintRules(view?.rules.target); setOverlay('help'); }); on('tm-leave', leaveTable);
 on('btn-continue', () => { if (view?.phase === 'over') showResult(); else { send({ type: 'continue' }); paintTable(); } });
 $('btn-advice').addEventListener('click', askAdvice);
 on('cover-go', acceptCover);
@@ -888,7 +888,7 @@ on('intro-go', closeIntro);
 on('start', startTable); on('resume', resumeTable); on('btn-lobby', createLobby); on('btn-join', () => showJoin());
 on('btn-setup', () => { showSetup(); $('setup-go').focus({ preventScroll: true }); }); on('setup-go', startTable); on('setup-back', () => { setScreen('title'); focusTitle(); });
 on('btn-local', () => { showLocal(); $('local-go').focus({ preventScroll: true }); }); on('local-go', startShared); on('local-back', () => { setScreen('title'); focusTitle(); });
-on('btn-how', () => { setScreen('howto'); $('how-back').focus({ preventScroll: true }); });
+on('btn-how', () => { paintRules(); setScreen('howto'); $('how-back').focus({ preventScroll: true }); });
 on('how-back', () => { if (overlay) setOverlay('menu'); else { setScreen('title'); focusTitle(); } });
 on('btn-lang', () => { store.set('lang', lang === 'pt' ? 'en' : 'pt'); location.reload(); });
 on('again', () => { if (session.kind === 'host') session.room.deal(); else if (shared()) startShared(); else startTable(); });
