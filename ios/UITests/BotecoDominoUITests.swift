@@ -59,8 +59,11 @@ final class BotecoDominoUITests: XCTestCase {
         try require("the end of the first round", 420) {
             if next.exists && next.isHittable { return true }
             if end.exists && end.isHittable { end.tap(); return false }
-            guard advice.exists, advice.isEnabled, advice.isHittable else { return false }
-            advice.tap()
+            // The advice stays on the button until the tile is played, so a tap on the tile that got lost is made again.
+            if !told.exists {
+                guard advice.exists, advice.isEnabled, advice.isHittable else { return false }
+                advice.tap()
+            }
             // "Waiter: play the 4-2" or "Waiter: double 1 on the 1 end".
             guard told.waitForExistence(timeout: 3), let name = told.label.range(of: "double [0-6]|[0-6]-[0-6]", options: .regularExpression) else { return false }
             if moves == 0 { settle(0.7); shot("03-table-my-turn") }
