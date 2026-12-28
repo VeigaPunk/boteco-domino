@@ -112,7 +112,7 @@ function scene(g, decor) {
   } else {
     // The title's table: tiles left where the last game ended, clear of the menu.
     const u = 25;
-    for (const [x, y, a, b, rot] of [[212, 222, 6, 6, -14], [262, 290, 3, 6, 71], [744, 262, 5, 5, 12], [706, 318, 2, 5, -76], [766, 326, 0, 4, 22]]) paintTile(g, x, y, u, tileId(a, b), rot, 0.96);
+    for (const [x, y, a, b, rot] of [[214, 232, 6, 6, -14], [744, 262, 5, 5, 12], [706, 318, 2, 5, -76], [766, 326, 0, 4, 22]]) paintTile(g, x, y, u, tileId(a, b), rot, 0.96);
   }
 }
 
