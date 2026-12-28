@@ -178,7 +178,9 @@ button.stake.on { background: linear-gradient(#ecc576, #c6923e 55%, #b07f32); bo
 .lb-check { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 4px 10px; cursor: pointer; font: bold 15px/1.15 var(--body); border-radius: var(--r-sm);
   background: rgba(26,61,90,.55); box-shadow: inset 0 0 0 1px rgba(217,160,44,.28); transition: background-color .15s, box-shadow .15s; }
 .lb-check:has(input:checked) { box-shadow: inset 0 0 0 2px var(--teal); }
-.lb-check:has(input:disabled) { cursor: default; background: rgba(26,61,90,.3); }
+/* A guest reads the host's rules here and cannot change them: the chip stays legible and stops looking pressable. */
+.lb-check:has(input:disabled) { cursor: default; background: rgba(26,61,90,.3); color: var(--dim); }
+.lb-check:has(input:disabled:checked) { box-shadow: inset 0 0 0 2px rgba(134,201,239,.4); color: #dfe9f1; }
 .lb-check input { flex: none; width: 20px; height: 20px; margin: 0; }
 .lb-check:has(input:focus-visible) { outline: 3px solid var(--brass-hi); outline-offset: 2px; }
 #lobby-players { list-style: none; margin: 0; padding: 0; }
