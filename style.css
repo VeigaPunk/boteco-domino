@@ -57,7 +57,7 @@ button.big { font: bold 20px var(--body); padding: 10px 30px; border-radius: var
 
 /* ---------- first table: card and tips ---------- */
 .intro { position: absolute; left: 24px; top: 92px; width: 520px; z-index: 4; padding: 12px 18px 16px; border: 3px solid var(--ink); border-radius: var(--r-lg);
-  background: rgba(11,28,43,.97); box-shadow: var(--panel-edge), var(--panel-drop), 0 18px 40px rgba(0,0,0,.45); text-align: left; animation: rise .3s var(--ease-out); }
+  background: #0c1e2e; box-shadow: var(--panel-edge), var(--panel-drop), 0 18px 40px rgba(0,0,0,.45); text-align: left; animation: rise .3s var(--ease-out); }
 .intro h2 { margin: 0 0 4px; font: bold 30px var(--display); letter-spacing: 1px; color: var(--brass-hi); text-shadow: 3px 3px 0 var(--ink); }
 .intro ol { margin: 4px 0 12px; padding-left: 22px; font-size: 14px; line-height: 1.45; }
 .intro li + li { margin-top: 6px; }
@@ -127,7 +127,7 @@ button.stake.on { background: linear-gradient(#ecc576, #c6923e 55%, #b07f32); bo
 @media (hover: hover) { .botcard:not(.on):hover { opacity: .85; } }
 .botcard:active { filter: brightness(1.15); }
 .toggles { display: flex; gap: 14px; margin: 4px 0 6px; }
-.toggle { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; width: 330px; padding: 8px 10px; text-align: left; cursor: pointer;
+.toggle { display: grid; grid-template-columns: 22px 1fr; align-content: center; column-gap: 8px; width: 330px; padding: 8px 10px; text-align: left; cursor: pointer;
   border: 3px solid var(--ink); border-radius: var(--r); background: rgba(15,38,58,.92); box-shadow: 0 3px 0 rgba(0,0,0,.5), inset 0 0 0 1px rgba(217,160,44,.25);
   transition: background-color .15s, box-shadow .15s; }
 @media (hover: hover) { .toggle:hover { background: rgba(26,61,90,.95); } }
@@ -139,8 +139,21 @@ button.stake.on { background: linear-gradient(#ecc576, #c6923e 55%, #b07f32); bo
 .toggle small { color: var(--dim); font-size: 12px; line-height: 1.35; }
 
 #result { background: radial-gradient(ellipse at 50% 40%, rgba(6,17,27,.82), rgba(3,10,17,.95) 70%); }
-.rank { font: bold 20px var(--body); color: var(--parch); margin: 0; }
+#result[data-won="yes"] { background: radial-gradient(ellipse at 50% 44%, rgba(40,30,8,.5), rgba(6,17,27,.86) 45%, rgba(3,10,17,.95) 75%); }
+#result[data-won="yes"] h2 { font-size: 48px; }
+#result[data-won="no"] h2 { color: #ffb9a8; }
+#res-toast { margin: 2px 0 0; font: bold 19px var(--body); color: var(--parch); }
 #res-wait { margin: 0; align-self: center; }
+/* The winners' room (festa() in src/ui.js): bandeirinhas let down from above and a little confetti, once. */
+#res-fest { position: absolute; inset: 0; overflow: hidden; pointer-events: none; animation: none; }
+#res-fest .flags { position: absolute; left: 0; top: 0; width: 960px; height: 150px; overflow: visible; animation: flagsin .8s var(--ease-pop) backwards; }
+#res-fest .str { fill: none; stroke: #d8cbae; stroke-width: 2; }
+#res-fest .fl { stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; transform-box: fill-box; transform-origin: 50% 0; animation: sway 1.7s ease-in-out 6 alternate; }
+@keyframes sway { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+@keyframes flagsin { from { transform: translateY(-150px); } }
+#res-fest i { position: absolute; top: -24px; width: 9px; height: 15px; border-radius: 2px; opacity: 0; animation: rain var(--t) cubic-bezier(.35,.15,.7,1) var(--d) 1 both; }
+#res-fest i.cap { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); }
+@keyframes rain { from { transform: none; opacity: 1; } 85% { opacity: 1; } to { transform: translate(var(--x), 590px) rotate(var(--r)); opacity: 0; } }
 
 /* Checkboxes in the table's own colours: an unlit well, sea-glass when on. */
 .toggle input, .lb-check input { -webkit-appearance: none; appearance: none; border: 2px solid var(--ink); border-radius: 5px; background: #06131f center / 86% no-repeat;
@@ -283,6 +296,14 @@ button.btile.ghost.hint { filter: drop-shadow(0 0 8px rgba(255,208,82,1)); } but
 button.btile.ghost::after { content: ''; position: absolute; inset: -18px; }
 button.btile.ghost:hover:not(:disabled), button.btile.ghost:active:not(:disabled) { box-shadow: none; opacity: .9; }
 @keyframes ghost { from { opacity: .5; } to { opacity: .85; } }
+/* A batida lands: a ring runs out from the tile and the table jumps. */
+.shock { position: absolute; width: 0; height: 0; pointer-events: none; }
+.shock::before { content: ''; position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; border-radius: 50%; border: 5px solid rgba(255,226,150,.95);
+  box-shadow: 0 0 18px rgba(255,208,82,.8), inset 0 0 14px rgba(255,208,82,.5); animation: shock .55s var(--ease-out) forwards; }
+@keyframes shock { from { transform: scale(.4); opacity: 1; } to { transform: scale(3.4); opacity: 0; border-width: 1px; } }
+#board.quake { animation: quake .3s linear; } #board.quake2 { animation: quake2 .42s linear; }
+@keyframes quake { 20% { transform: translate(0, 3px); } 45% { transform: translate(0, -2px); } 70% { transform: translate(0, 1px); } }
+@keyframes quake2 { 12% { transform: translate(-2px, 5px); } 30% { transform: translate(3px, -4px); } 48% { transform: translate(-3px, 3px); } 66% { transform: translate(2px, -2px); } 84% { transform: translate(-1px, 1px); } }
 
 /* ---------- your rack ---------- */
 #hand { position: absolute; inset: 0; pointer-events: none; }
@@ -358,15 +379,42 @@ button.htile:focus-visible { outline: 3px solid var(--brass-hi); outline-offset:
 #btn-advice { position: absolute; right: 14px; bottom: 18px; width: 196px; min-height: 54px; font-size: 16px; line-height: 1.15; text-wrap: balance; }
 #btn-advice.said { color: var(--brass-hi); border-color: var(--brass); }
 #callout { top: 190px; font-size: 24px; z-index: 4; }
+/* A special batida, called out over the table like a rubber stamp. */
+#callout.stamp { top: 138px; padding: 10px 34px 12px; font: bold 54px/1.05 var(--display); color: var(--brass-hi); text-shadow: 3px 3px 0 var(--ink);
+  background: rgba(6,17,27,.95); transform: translateX(-50%) rotate(-3deg); animation: stamp .4s cubic-bezier(.2,1.3,.4,1) backwards;
+  box-shadow: inset 0 0 0 2px var(--brass), inset 0 0 0 6px rgba(6,17,27,.95), inset 0 0 0 7px rgba(217,160,44,.55), var(--panel-drop), 0 0 44px rgba(255,208,82,.4); }
+#callout.stamp small { display: block; margin-top: 4px; font: bold 20px/1.2 var(--body); color: var(--parch); text-shadow: 0 2px 0 var(--ink); }
+#callout.stamp.theirs { color: #ffb9a8; box-shadow: inset 0 0 0 2px #c9604d, inset 0 0 0 6px rgba(6,17,27,.95), inset 0 0 0 7px rgba(216,69,47,.5), var(--panel-drop), 0 0 44px rgba(224,80,58,.3); }
+@keyframes stamp { from { transform: translateX(-50%) rotate(-11deg) scale(2.4); opacity: 0; } 55% { opacity: 1; } }
 
 /* ---------- the end of a round ---------- */
-#roundend { position: absolute; z-index: 4; left: 50%; top: 56px; transform: translateX(-50%); width: 610px; padding: 12px 22px 16px; border: 3px solid var(--ink); border-radius: var(--r-lg); text-align: center;
-  background: rgba(11,28,43,.97); box-shadow: var(--panel-edge), var(--panel-drop), 0 18px 40px rgba(0,0,0,.45); animation: whyrise .3s var(--ease-out); }
+#roundend { position: absolute; z-index: 4; left: 50%; top: 78px; transform: translateX(-50%); width: 600px; padding: 12px 22px 16px; border: 3px solid var(--ink); border-radius: var(--r-lg); text-align: center;
+  overflow: hidden; background: #0c1e2e; box-shadow: var(--panel-edge), var(--panel-drop), 0 18px 40px rgba(0,0,0,.45); animation: whyrise .3s var(--ease-out); }
 @keyframes whyrise { from { opacity: 0; transform: translate(-50%, 10px); } }
-#roundend h2 { margin: 0 0 2px; font: bold 34px/1.1 var(--display); color: var(--brass-hi); text-shadow: 3px 3px 0 var(--ink); }
+#roundend > * { position: relative; }
+#roundend h2 { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 50px; margin: 0 0 4px; font: bold 34px/1.1 var(--display); color: var(--brass-hi); text-shadow: 3px 3px 0 var(--ink); }
 #roundend[data-won="no"] h2 { color: #ffb9a8; }
+#roundend h2 > span { animation: retitle .45s var(--ease-pop) .05s backwards; }
+@keyframes retitle { from { transform: scale(.6); opacity: 0; } }
+/* The tile that went out, and what it scored. */
+.re-tile { flex: none; width: 23px; height: 46px; transform: rotate(-9deg); filter: drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 0 7px rgba(255,208,82,.55)); animation: retile .5s var(--ease-pop) backwards; }
+@keyframes retile { from { transform: rotate(-40deg) translateY(-26px) scale(1.5); opacity: 0; } }
+#roundend h2 .pts { flex: none; display: grid; place-items: center; min-width: 42px; height: 42px; padding: 0 6px 1px; border: 3px solid var(--ink); border-radius: 21px; font: 700 25px/1 'Barlow Condensed'; color: var(--ink);
+  text-shadow: 0 1px 0 rgba(255,240,200,.5); background: radial-gradient(circle at 35% 30%, #ffe39a, #dba63a 60%, #b8842c); box-shadow: 0 3px 0 var(--ink), inset 0 0 0 2px rgba(255,244,210,.45);
+  animation: pts .45s var(--ease-pop) .3s backwards; }
+#roundend[data-won="no"] h2 .pts { background: radial-gradient(circle at 35% 30%, #ffc9bb, #e8826c 60%, #c9584a); }
+@keyframes pts { from { transform: scale(0) rotate(-30deg); } }
+/* Carroça, lá e lô and cruzada are announced larger, under the lamp. */
+#roundend:is([data-how="carroca"], [data-how="laelo"], [data-how="cruzada"]) h2 { min-height: 62px; font-size: 46px; }
+#roundend:is([data-how="carroca"], [data-how="laelo"], [data-how="cruzada"]) .re-tile { width: 28px; height: 56px; }
+#roundend:is([data-how="carroca"], [data-how="laelo"], [data-how="cruzada"]) h2 .pts { min-width: 50px; height: 50px; border-radius: 25px; font-size: 31px; }
+#roundend:is([data-how="carroca"], [data-how="laelo"], [data-how="cruzada"])::before { content: ''; position: absolute; left: 50%; top: -214px; width: 520px; height: 520px; margin-left: -260px; border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255,208,82,.16) 0 9deg, transparent 9deg 18deg); -webkit-mask: radial-gradient(closest-side, #000 25%, transparent 96%); mask: radial-gradient(closest-side, #000 25%, transparent 96%);
+  animation: rays 26s linear infinite; }
+#roundend[data-won="no"]:is([data-how="carroca"], [data-how="laelo"], [data-how="cruzada"])::before { background: repeating-conic-gradient(rgba(255,150,125,.13) 0 9deg, transparent 9deg 18deg); }
+@keyframes rays { to { transform: rotate(360deg); } }
 #re-text { margin: 0 0 8px; font-size: 16px; }
-#re-text b { color: var(--brass-hi); }
+#re-text b { color: var(--brass-hi); white-space: nowrap; }
 #re-hands { list-style: none; margin: 0; padding: 0; }
 #re-hands li { display: grid; grid-template-columns: 6px 150px 1fr 86px; align-items: center; gap: 10px; min-height: 46px; padding: 2px 10px 2px 0; border-radius: var(--r-sm); text-align: left; }
 #re-hands li:nth-child(odd) { background: rgba(255,255,255,.05); }
@@ -379,7 +427,10 @@ button.htile:focus-visible { outline: 3px solid var(--brass-hi); outline-offset:
 #re-hands .n { text-align: right; font: 700 20px/1 'Barlow Condensed'; color: var(--parch); white-space: nowrap; }
 #re-hands li.out .n { color: var(--brass-hi); }
 #re-score { margin: 8px 0 10px; font: bold 19px var(--body); }
-#re-score b { font: 700 26px/1 'Barlow Condensed'; color: var(--brass-hi); padding: 0 4px; }
+#re-score b { display: inline-block; font: 700 26px/1 'Barlow Condensed'; color: var(--brass-hi); padding: 0 4px; }
+#re-score b.up { animation: bump .7s ease-out .5s; }
+.sl b.up { animation: bump .6s ease-out; }
+@keyframes bump { 30% { transform: scale(1.8); color: #fff; } }
 #btn-continue { font-size: 18px; min-height: 48px; padding: 6px 26px; }
 
 /* ---------- one phone, several people ---------- */

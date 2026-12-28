@@ -5,14 +5,18 @@ import { tileEl, tileName } from './tiles.js';
 import { t } from './i18n.js';
 
 const at = (s, lift = 0) => `translate(${s.x}px,${s.y - lift}px) rotate(${s.rot}deg)`;
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// A played tile flies to its place and touches the wood this long after it left the hand (seconds): the moment for
+// its sound. A batida is lifted and slammed, and lands later.
+export const landing = (slam = false) => (reduced() ? 0 : slam ? 0.33 : 0.22);
 export const sayTile = (tile) => { const [a, b] = TILES[tile]; return a === b ? t('tile.dbl', { a }) : t('tile', { a: b, b: a }); };
 
 export class Board {
   constructor(root) { this.root = root; this.els = new Map(); this.ghosts = []; this.u = 24; this.key = ''; this.layout = null; }
-  clear() { this.root.textContent = ''; this.els.clear(); this.ghosts = []; this.key = ''; this.layout = null; }
+  clear() { this.root.textContent = ''; this.root.classList.remove('quake', 'quake2'); this.els.clear(); this.ghosts = []; this.key = ''; this.layout = null; }
   // from(entry) gives { x, y } of where a newly played tile comes from; animate is false when catching up.
-  update(view, from, animate) {
+  // slam (0, or 1 to 4): the newest tile is a batida and comes down hard, harder the more it is worth.
+  update(view, from, animate, slam = 0) {
     const line = view.chain, key = line.map(c => c.t + (c.f ? 'f' : '')).join(',') + '|' + view.origin;
     if (key === this.key) return;
     this.key = key;
@@ -31,6 +35,7 @@ export class Board {
       el.classList.toggle('last', c.t === lastPlayed);
       if (fresh && animate && !reduced()) {
         const o = from(c) || { x: s.x, y: s.y - 40 };
+        if (slam && c.t === lastPlayed) { this.slam(el, s, o, slam); return; }
         el.animate([
           { transform: `translate(${o.x}px,${o.y}px) rotate(${s.rot - 18}deg) scale(1.5)`, opacity: 0.4, offset: 0 },
           { transform: at(s, 7) + ' scale(1.16)', opacity: 1, offset: 0.72 },
@@ -38,6 +43,23 @@ export class Board {
         ], { duration: 340, easing: 'cubic-bezier(.2,.75,.3,1)' });
       }
     });
+  }
+  // The last tile of a hand: carried over its place, held a beat, and brought down. The table shows the blow.
+  slam(el, s, o, n) {
+    el.animate([
+      { transform: `translate(${o.x}px,${o.y}px) rotate(${s.rot - 24}deg) scale(1.5)`, opacity: 0.4, offset: 0, easing: 'cubic-bezier(.2,.7,.3,1)' },
+      { transform: at(s, 30) + ' scale(1.9)', opacity: 1, offset: 0.52, easing: 'cubic-bezier(.6,0,.9,.3)' },
+      { transform: at(s) + ' scale(.94)', opacity: 1, offset: 0.8 },
+      { transform: at(s) + ' scale(1)', opacity: 1, offset: 1 },
+    ], { duration: 420 });
+    setTimeout(() => {
+      if (!el.isConnected) return;
+      const ring = document.createElement('i');
+      ring.className = 'shock'; ring.style.left = s.x + 'px'; ring.style.top = s.y + 'px';
+      ring.addEventListener('animationend', () => ring.remove());
+      this.root.append(ring);
+      this.root.classList.remove('quake', 'quake2'); void this.root.offsetWidth; this.root.classList.add(n > 1 ? 'quake2' : 'quake');
+    }, 336);
   }
   // The tile played last: the newest 'play' event names it.
   newest(view) { for (let i = view.events.length - 1; i >= 0; i--) if (view.events[i].kind === 'play') return view.events[i].tile; return -1; }

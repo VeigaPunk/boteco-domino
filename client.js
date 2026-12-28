@@ -5,8 +5,8 @@
 import * as L from './logic.js';
 import { createRenderer } from './src/render.js';
 import { createAudio } from './src/audio.js';
-import { SeatPlates, seatName, teamName, tally as chalk, make } from './src/ui.js';
-import { Board, Hand, sayTile } from './src/board.js';
+import { SeatPlates, seatName, teamName, tally as chalk, make, festa } from './src/ui.js';
+import { Board, Hand, sayTile, landing } from './src/board.js';
 import { tileEl } from './src/tiles.js';
 import { createMusicPlayer } from './src/music.js';
 import { createHost, createGuest, cleanName, cleanSettings, parseRoomCode, MAX_HUMANS } from './src/room.js';
@@ -124,6 +124,8 @@ const app = globalThis.BotecoHost;
 // ---------- game state ----------
 let state = null, view = null, lastEventId = 0, screen = 'title', sawOver = false, lastClockSec = -1;
 let sel = null, adviceShown = null, dealing = false, refusal = '', ghostKey = '';
+// A batida about to be drawn: what it is worth (1 to 4), so the last tile comes down as hard as it deserves.
+let slam = 0;
 // How often you chose what the waiter would have, and the rounds you closed out yourself, for the result screen.
 let tally = { moves: 0, same: 0, outs: 0 };
 // A guest's own move between sending it and the host's view showing it: the controls wait.
@@ -327,9 +329,10 @@ function send(action) {
 const nameOf = i => seatName(view, i);
 // A seat's sounds come from its side of the table.
 const panOf = i => { const s = seatSpots(view.you)[i]; return s && !s.self ? ((s.x - 480) / 480) * 0.8 : 0; };
-function callout(text, cls = '', ms = 1800) {
+function callout(text, cls = '', ms = 1800, under = '') {
   const c = $('callout');
   c.className = cls; c.textContent = text; c.hidden = false;
+  if (under) c.append(make('small', '', under));
   c.style.animation = 'none'; void c.offsetWidth; c.style.animation = '';
   clearTimeout(callout.id); callout.id = setTimeout(() => { c.hidden = true; }, ms);
 }
@@ -367,25 +370,41 @@ function onEvent(e) {
       if (me && !view.passing) { audio.sfx('turn'); announceTurn(); }
       break;
     case 'play':
-      audio.sfx('play', panOf(e.seat));
+      // The last tile of a hand is slammed: the end of the round, which follows, sounds it.
+      if (e.left > 0) audio.sfx('play', panOf(e.seat), 1, landing());
       if (e.left === 0) plates.say(e.seat, t('say.out'), 'out', 2400);
       else if (e.tile === L.SENA && view.chain.length === 1 && view.round === 1) plates.say(e.seat, t('say.open'), '', 1200);
       break;
     case 'pass': audio.sfx('pass', panOf(e.seat)); plates.say(e.seat, t('say.pass'), 'pass', 1300); break;
     case 'timeout': audio.sfx('timeout'); callout(me ? t('call.timeoutYou') : t('call.timeout', { name: nameOf(e.seat) }), 'red', 1800); break;
     case 'end': {
-      panelAt = performance.now() + 1500; later(1550, paintTable);
-      const mine = view.you >= 0 ? view.you & 1 : -1;
-      if (e.how === 'blocked' || e.how === 'tie') { plates.say(e.seat, t('say.block'), 'pass', 2200); audio.sfx('block'); }
-      else if (me) tally.outs++;
-      later(350, () => {
-        if (e.team < 0 || mine < 0) return;
-        if (e.team === mine) { audio.sfx('out'); audio.sfx('glass'); } else { audio.sfx('bad'); buzz([60, 50, 90]); }
+      const mine = view.you >= 0 ? view.you & 1 : -1, batida = e.how !== 'blocked' && e.how !== 'tie';
+      // What the batida is worth on its own, 1 to 4: the special ones get their moment before the summary.
+      const worth = batida ? finishOf(e.how, view.rules) : 0, wait = worth > 1 ? 2100 : 1500, hit = landing(true);
+      panelAt = performance.now() + wait; later(wait + 50, paintTable);
+      if (batida) {
+        if (me) tally.outs++;
+        slam = worth;
+        audio.sfx('slam', panOf(e.seat), worth, hit);
+        if (worth > 1) later(hit * 1000 + 60, () => { if (view?.phase !== 'playing') callout(t('how.' + e.how), 'stamp' + (mine >= 0 && e.team !== mine ? ' theirs' : ''), wait, t('end.points', { n: e.points, team: teamName(view, e.team) })); });
+      } else {
+        audio.sfx('block', 0, 1, landing() + 0.2);
+        plates.say(e.seat, t('say.block'), 'pass', 2200);
+        later(500, () => { if (view?.phase !== 'playing') callout(t('how.' + e.how), 'red', 1000); });
+      }
+      // Then the table reacts: the winners' flourish and a toast, or a low note. Watching, everybody hears the flourish.
+      later(hit * 1000 + 380, () => {
+        if (e.team < 0) return;
+        if (mine < 0 || e.team === mine) { audio.sfx('out', 0, Math.max(1, worth)); audio.sfx('glass', 0, 1, 0.12); } else { audio.sfx('bad'); buzz([60, 50, 90]); }
       });
       break;
     }
   }
 }
+
+// What a batida shows as: its own kind while the special batidas are on, a plain one otherwise (it then scores 1).
+const finishKind = (how, rules) => (rules.bonus || how === 'blocked' || how === 'tie' ? how : 'simple');
+const finishOf = (how, rules) => L.POINTS[finishKind(how, rules)];
 
 // ---------- what you may do now ----------
 const myTurn = () => !!view && view.phase === 'playing' && view.you >= 0 && view.turn === view.you && !view.passing && !pending && coverSeat < 0;
@@ -448,7 +467,11 @@ function paintSlate() {
   if ($('slate').key !== key) {
     $('slate').key = key;
     $('sl-us-k').textContent = teamName(v, mine); $('sl-them-k').textContent = teamName(v, 1 - mine);
-    $('sl-us-n').textContent = v.score[mine]; $('sl-them-n').textContent = v.score[1 - mine];
+    for (const [id, n] of [['sl-us-n', v.score[mine]], ['sl-them-n', v.score[1 - mine]]]) {
+      const el = $(id), grew = $('slate').key && n > Number(el.textContent);
+      el.textContent = n; el.classList.remove('up');
+      if (grew) { void el.offsetWidth; el.classList.add('up'); }
+    }
     $('sl-us-t').innerHTML = chalk(v.score[mine]); $('sl-them-t').innerHTML = chalk(v.score[1 - mine]);
     $('slate').setAttribute('aria-label', `${t('aria.score')}: ${teamName(v, mine)} ${v.score[mine]}, ${teamName(v, 1 - mine)} ${v.score[1 - mine]}`);
   }
@@ -462,7 +485,8 @@ function paintTable(animate = false) {
   paintSlate();
   // The line first: a tile's flight starts where it stood in your rack.
   const spots = seatSpots(v.you);
-  board.update(v, c => (c.s === v.you ? hand.where(c.t) : null) || { x: spots[c.s].hx, y: spots[c.s].hy }, animate);
+  board.update(v, c => (c.s === v.you ? hand.where(c.t) : null) || { x: spots[c.s].hx, y: spots[c.s].hy }, animate, slam);
+  slam = 0;
   const tiles = over ? [] : myHand();
   if (sel !== null && (!turn || !tiles.includes(sel))) sel = null;
   const deal = dealing; dealing = false;
@@ -497,12 +521,18 @@ function paintRoundEnd() {
   $('callout').hidden = true;
   const mine = v.you >= 0 ? v.you & 1 : -1, batida = l.how !== 'blocked' && l.how !== 'tie';
   el.dataset.won = l.team < 0 ? 'tie' : mine < 0 || l.team === mine ? 'yes' : 'no';
-  $('re-title').textContent = t('how.' + l.how);
+  // The heading: the tile that did it, what kind of ending it was, and what it scored.
+  const kind = finishKind(l.how, v.rules), both = kind === 'laelo' || kind === 'cruzada';
+  el.dataset.how = kind;
+  const head = [make('span', '', t('how.' + kind))];
+  if (batida) { const x = tileEl(l.tile, 'span', 're-tile'); x.setAttribute('aria-hidden', 'true'); head.unshift(x); }
+  if (l.team >= 0) head.push(make('b', 'pts', '+' + l.points));
+  $('re-title').replaceChildren(...head);
   const who = l.seat === v.you, name = nameOf(l.seat);
   const parts = [];
   if (l.how === 'tie') parts.push(t('end.tie', { n: l.sums[0] }), t(v.rules.carry ? 'end.tieCarry' : 'end.tieNone'));
   else {
-    parts.push(batida ? t(who ? 'end.outYou' : 'end.out', { name, tile: sayTile(l.tile) }) : t(who ? 'end.blockedYou' : 'end.blocked', { name }));
+    parts.push(batida ? t((both ? 'end.outBoth' : 'end.out') + (who ? 'You' : ''), { name, tile: sayTile(l.tile) }) : t(who ? 'end.blockedYou' : 'end.blocked', { name }));
     const b = make('b', '', t('end.points', { n: l.points, team: teamName(v, l.team) }));
     parts.push(b);
     if (l.carried) parts.push(t('end.carried', { n: l.carried }));
@@ -518,7 +548,7 @@ function paintRoundEnd() {
     return li;
   }));
   const us = mine < 0 ? 0 : mine;
-  $('re-score').replaceChildren(teamName(v, us) + ' ', make('b', '', v.score[us]), '×', make('b', '', v.score[1 - us]), ' ' + teamName(v, 1 - us));
+  $('re-score').replaceChildren(teamName(v, us) + ' ', make('b', l.team === us ? 'up' : '', v.score[us]), '×', make('b', l.team === 1 - us ? 'up' : '', v.score[1 - us]), ' ' + teamName(v, 1 - us));
   el.hidden = false;
   if (!overlay) $('btn-continue').focus({ preventScroll: true });
 }
@@ -619,6 +649,10 @@ function showResult() {
     store.set('record', record);
   }
   $('res-title').textContent = mine < 0 ? t('res.watch', { team: t('team.' + v.winner) }) : t(win ? 'res.win' : 'res.loss');
+  // Winners get the bandeirinhas; a table watched from no seat celebrates whoever won.
+  $('result').dataset.won = mine < 0 || win ? 'yes' : 'no';
+  $('res-fest').replaceChildren(...(mine < 0 || win ? festa() : []));
+  $('res-toast').textContent = mine < 0 ? t('res.toast.watch', { team: t('team.' + (1 - v.winner)) }) : t(win ? 'res.toast.win' : 'res.toast.loss');
   const us = mine < 0 ? 0 : mine;
   $('res-rank').replaceChildren(make('small', '', teamName(v, us)), `${v.score[us]} × ${v.score[1 - us]}`, make('small', '', teamName(v, 1 - us)));
   $('res-detail').textContent = [t('res.rounds', { n: v.round }), !inRoom() && !shared() && tally.moves ? t('res.review', { a: tally.same, b: tally.moves }) : ''].join(' ');

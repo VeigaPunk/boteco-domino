@@ -55,6 +55,28 @@ export class SeatPlates {
   hush() { this.els.forEach(el => el.querySelector('.bubble').classList.remove('show')); }
 }
 
+// The winners' room: two swags of bandeirinhas and a handful of confetti. Decoration only, never read aloud.
+export function festa() {
+  const colors = ['#ffd052', '#86c9ef', '#ff8f78', '#fbf4e2', '#8fd19e'], sag = 40, y0 = 52;
+  let string = '', flags = '', n = 0;
+  for (const [x0, x1] of [[-14, 480], [480, 974]]) {
+    string += `M${x0} ${y0}Q${(x0 + x1) / 2} ${y0 + 2 * sag} ${x1} ${y0}`;
+    for (let i = 1; i <= 12; i++, n++) {
+      const k = i / 13, x = x0 + (x1 - x0) * k, y = y0 + 4 * sag * k * (1 - k), a = Math.atan2(4 * sag * (1 - 2 * k), x1 - x0) * 180 / Math.PI;
+      flags += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)})"><path class="fl" d="M-11 0H11V27L0 19L-11 27Z" fill="${colors[n % colors.length]}" style="animation-delay:${-(n * 0.37 % 1.7).toFixed(2)}s"/></g>`;
+    }
+  }
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'flags'); svg.setAttribute('viewBox', '0 0 960 150');
+  svg.innerHTML = `<path class="str" d="${string}"/>${flags}`;
+  const bits = Array.from({ length: 22 }, (_, i) => {
+    const b = make('i', i % 4 === 3 ? 'cap' : '');
+    b.style.cssText = `left:${(3 + Math.random() * 94).toFixed(1)}%;background:${colors[i % colors.length]};--d:${(0.15 + Math.random() * 1.1).toFixed(2)}s;--t:${(2.3 + Math.random() * 1.5).toFixed(2)}s;--x:${Math.round(Math.random() * 120 - 60)}px;--r:${Math.round(Math.random() * 900 - 450)}deg`;
+    return b;
+  });
+  return [svg, ...bits];
+}
+
 // Chalk tallies: four strokes and a fifth across them.
 export function tally(n) {
   const groups = [];
