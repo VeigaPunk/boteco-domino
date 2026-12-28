@@ -55,10 +55,27 @@ final class BotecoDominoUITests: XCTestCase {
         let next = button(app, "Next round"), advice = button(app, "Ask the waiter")
         let told = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Waiter: ")).firstMatch
         let end = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Play on the ")).firstMatch
-        var moves = 0
+        let otherEnd = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Play on the right end")).firstMatch
+        var moves = 0, ends = 0
         try require("the end of the first round", 420) {
             if next.exists && next.isHittable { return true }
-            if end.exists && end.isHittable { end.tap(); return false }
+            if end.exists {
+                // A tile that fits both ends waits for a tap on one of the two outlines.
+                if let seen = try? end.snapshot() {
+                    print("note: end \(ends) at \(seen.frame)")
+                    let origin = app.coordinate(withNormalizedOffset: .zero), f = seen.frame
+                    switch ends % 5 {
+                    case 0, 1: origin.withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
+                    case 2: origin.withOffset(CGVector(dx: f.midX, dy: f.midY)).press(forDuration: 0.12)
+                    case 3: origin.withOffset(CGVector(dx: f.maxX - 2, dy: f.maxY - 2)).tap()
+                    default: if otherEnd.exists { otherEnd.tap() }
+                    }
+                    if ends == 1 { shot("03-both-ends") }
+                    ends += 1
+                    settle(0.7)
+                }
+                return false
+            }
             // The advice stays on the button until the tile is played, so a tap on the tile that got lost is made again.
             if !told.exists {
                 guard advice.exists, advice.isEnabled, advice.isHittable else { return false }
@@ -106,7 +123,10 @@ final class BotecoDominoUITests: XCTestCase {
     func test3Lobby() throws {
         let e2e = Self.dir("BD_E2E_DIR")
         let app = launch(reset: true)
-        try waitForButton(app, "Host online table", timeout: 60).tap()
+        let host = try waitForButton(app, "Host online table", timeout: 60)
+        host.tap()
+        // The first tap after a launch can get lost while the page is still settling.
+        if !poll(8, until: { !host.exists }) { host.tap() }
         var code = ""
         try require("a six-character room code (the lobby reached the signalling server)", 90) {
             code = roomCode(app) ?? ""
@@ -139,8 +159,10 @@ final class BotecoDominoUITests: XCTestCase {
     @MainActor
     func test4JoinAndLinks() throws {
         let app = launch(reset: true)
-        try waitForButton(app, "Join a table", timeout: 60).tap()
+        let join = try waitForButton(app, "Join a table", timeout: 60)
+        join.tap()
         let field = field(app, placeholder: "K7MP2Q")
+        if !field.waitForExistence(timeout: 8) { join.tap() }
         try require("the room code field", 20) { field.exists }
         enter("K7MP2Q", into: field, app: app, submit: false, typingShot: "12-join-keyboard")
         guard #available(iOS 16.4, *) else { throw XCTSkip("XCUIApplication.open(_:) needs iOS 16.4") }
