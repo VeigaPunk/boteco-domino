@@ -267,14 +267,16 @@ function setOverlay(o) {
   if (overlay === o) return;
   const was = overlay;
   overlay = o; closeArmed = false;
+  if (o) stage.dataset.overlay = o; else delete stage.dataset.overlay;
   $('tablemenu').hidden = o !== 'menu'; $('howto').hidden = o !== 'help';
-  for (const id of ['hand', 'bar', 'hud', 'roundend', 'board', 'btn-advice']) $(id).inert = !!o;
+  for (const id of ['hand', 'bar', 'hud', 'roundend', 'board', 'btn-advice', 'cover']) $(id).inert = !!o;
   if (o === 'menu') {
     const k = session.kind;
     $('tm-title').textContent = t(k === 'solo' ? 'menu.solo' : 'menu.room'); $('tm-text').textContent = t(k === 'solo' ? 'menu.solo.d' : 'menu.room.d');
     $('tm-note').textContent = t(k === 'solo' && shared() ? 'menu.local.n' : `menu.${k}.n`); $('tm-leave').textContent = t(k === 'host' ? 'menu.close' : 'menu.leave');
     (was === 'help' ? $('tm-how') : $('tm-back')).focus({ preventScroll: true });
   } else if (o === 'help') $('how-back').focus({ preventScroll: true });
+  else if (coverSeat >= 0) $('cover-go').focus({ preventScroll: true });
 }
 function openMenu() { if (screen === 'table' && !introOpen) setOverlay('menu'); }
 function leaveTable() {
