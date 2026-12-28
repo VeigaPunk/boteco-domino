@@ -2,7 +2,7 @@
 
 Os quatro vídeos têm 40 segundos, 30 quadros por segundo, H.264 com áudio AAC. A narração foi gerada com ElevenLabs (modelo `eleven_v4`), uma tomada por fala, sobre a faixa "Saideira" do próprio jogo.
 
-| Entrada | Trecho | pt-BR (voz Rafael) | en-US (voz Liam) |
+| Entrada (aprox.) | Trecho | pt-BR (voz Rafael) | en-US (voz Liam) |
 | --- | --- | --- | --- |
 | 0,2 s | Abertura | Dominó de dupla, do jeito do boteco. | Dominoes, the way it's played in Brazilian bars. |
 | 3,5 s | A rodada | Você e sua dupla contra a outra dupla. Encaixe a pedra numa das pontas. Não tem pedra que sirva? Passa a vez. | You and your partner against the other pair. Match a tile to either end of the line. Nothing fits? You pass. |
