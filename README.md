@@ -11,7 +11,7 @@ Curtiu? Apoie o autor: [assine o Open Design](https://go.open-design.ai/?utm_sou
 ## Regras
 
 - 28 pedras, do duplo zero ao duplo seis. Quatro jogadores, sete pedras cada, duas duplas: quem senta na sua frente joga com você.
-- Na primeira rodada sai quem tem a carroça de sena (o duplo seis), e ela abre a mesa. Depois sai quem bateu a rodada anterior, com a pedra que quiser.
+- Na primeira rodada sai quem tem a carroça de sena (o duplo seis), e ela abre a mesa. Depois sai quem bateu a rodada anterior, com a pedra que quiser. Se o jogo fechou, sai a dupla que ganhou a rodada (quem tinha menos pontos na mão); no empate, sai o mesmo jogador de novo.
 - Na sua vez, encoste uma pedra com o mesmo número de uma das duas pontas. Sem pedra que sirva, você passa: não há compra.
 - Bate quem fica sem pedras. A batida vale pontos para a dupla:
   - **Batida simples**, 1 ponto.
