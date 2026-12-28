@@ -224,6 +224,8 @@ button.stake.on { background: linear-gradient(#ecc576, #c6923e 55%, #b07f32); bo
   #btn-continue { min-height: 48px; }
   #btn-continue::after { inset: -11px; }
   #mute { right: 6px; width: 44px; }
+  /* The music dock is wider here: the partner's plate slides over a little so a row of "sem" numbers stays clear of it. */
+  #seats .plate.top { margin-left: -16px; max-width: 238px; }
   #mute::after { inset: -11px -9px -17px -11px; }
 
   button.stake { min-height: 44px; padding: 5px 14px; }
@@ -268,15 +270,19 @@ button.tile { padding: 0; border: 0; background: none; box-shadow: none; text-sh
 /* Stacking on the table, bottom to top: the rack, the line (1), the plates and their bubbles (2), the round panel,
    first-table card and callout (4), full sheets such as the menu (5), sound and music (6, 7), the pass-the-phone cover (8). */
 #board { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+/* The box is an upright tile; the drawing inside turns to lie as the line needs (--rot), so the lamp's shadow falls
+   to the same side of every tile. */
 .btile { position: absolute; left: 0; top: 0; width: calc(var(--u) * 1px); height: calc(var(--u) * 2px); margin: calc(var(--u) * -1px) 0 0 calc(var(--u) * -.5px);
-  transition: transform .3s var(--ease-out), width .3s, height .3s, margin .3s; filter: drop-shadow(0 0 2px rgba(30,12,0,.55)); }
+  transition: transform .3s var(--ease-out), width .3s, height .3s, margin .3s; filter: drop-shadow(1px 2px 1.2px rgba(24,9,0,.62)); }
+.btile svg { transform: rotate(var(--rot, 0deg)); transition: transform .3s var(--ease-out); }
 .btile.last .tf { stroke: #ffd052; stroke-width: 6; }
-.btile.last { filter: drop-shadow(0 0 5px rgba(255,208,82,.85)); z-index: 1; }
+.btile.last { filter: drop-shadow(1px 2px 1.2px rgba(24,9,0,.62)) drop-shadow(0 0 5px rgba(255,208,82,.85)); z-index: 1; }
 button.btile.ghost { pointer-events: auto; opacity: .62; z-index: 2; filter: drop-shadow(0 0 6px rgba(134,201,239,.95)); animation: ghost .9s ease-in-out infinite alternate; transition: none; }
 button.btile.ghost .tf { stroke: #86c9ef; stroke-width: 6; stroke-dasharray: 16 9; }
 button.btile.ghost.hint { filter: drop-shadow(0 0 8px rgba(255,208,82,1)); } button.btile.ghost.hint .tf { stroke: #ffd052; }
 button.btile.ghost::after { content: ''; position: absolute; inset: -18px; }
 button.btile.ghost:hover:not(:disabled), button.btile.ghost:active:not(:disabled) { box-shadow: none; opacity: .9; }
+button.btile.ghost:focus-visible { outline: none; opacity: 1; animation: none; } button.btile.ghost:focus-visible .tf { stroke: #fff; stroke-dasharray: none; }
 @keyframes ghost { from { opacity: .5; } to { opacity: .85; } }
 /* A batida lands: a ring runs out from the tile and the table jumps. */
 .shock { position: absolute; width: 0; height: 0; pointer-events: none; }
@@ -307,11 +313,11 @@ button.htile:focus-visible { outline: 3px solid var(--brass-hi); outline-offset:
 .plate::before { content: ''; position: absolute; left: 8px; right: 8px; top: -3px; height: 3px; border-radius: 0 0 3px 3px; background: var(--dim); }
 .plate[data-team="us"]::before, .plate[data-team="0"]::before { background: var(--teal); } .plate[data-team="them"]::before, .plate[data-team="1"]::before { background: #ff8f78; }
 .plate .nm { font: bold 16px/1.15 var(--body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plate .tp { font-size: 12.500px; line-height: 1.2; color: var(--dim); white-space: nowrap; }
+.plate .tp { font-size: 13.5px; line-height: 1.2; color: var(--dim); white-space: nowrap; }
 .plate .backs { display: flex; justify-content: center; gap: 2px; margin-top: 4px; }
 .plate .backs:empty, .plate .vd:empty { display: none; }
 .plate .backs i { width: 10px; height: 18px; border: 1.500px solid var(--ink); border-radius: 3px; background: var(--ivory); box-shadow: inset 0 -3px 0 #cdbb92; }
-.plate .vd { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; margin-top: 4px; font-size: 12px; line-height: 1; color: var(--dim); }
+.plate .vd { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; margin-top: 4px; font-size: 13px; line-height: 1; color: var(--dim); }
 .plate .vd b { min-width: 16px; padding: 1px 0 2px; border-radius: 3px; background: #3a1712; color: #ffb9a8; font: 700 13px/1 'Barlow Condensed'; text-decoration: line-through; }
 /* The seat across the table lies flat between the slate and the music: name on the left, tiles and knocks on the right. */
 .plate.top { display: grid; grid-template-columns: minmax(0, auto) auto; justify-content: center; align-items: center; column-gap: 10px; width: max-content; min-width: 150px; max-width: 270px; padding: 4px 10px 6px; }
@@ -343,7 +349,7 @@ button.htile:focus-visible { outline: 3px solid var(--brass-hi); outline-offset:
 .chalk { display: flex; gap: 6px; align-items: center; height: 24px; padding-left: 4px; overflow: hidden; }
 .chalk svg { flex: none; } .chalk path { fill: none; stroke: #f4f1e6; stroke-width: 2.6; stroke-linecap: round; opacity: .9; }
 #hud-round { display: flex; flex-direction: column; justify-content: center; min-width: 96px; margin-left: 8px; padding: 0 28px 0 10px; border-left: 1px dashed rgba(244,241,230,.28);
-  font: bold 13px/16px var(--body); color: #b9c6bd; white-space: nowrap; }
+  font: bold 14px/16px var(--body); color: #b9c6bd; white-space: nowrap; }
 #hud-round b { color: #f4f1e6; } #hud-round .carry { color: var(--brass-hi); }
 /* The whole slate opens the table menu; only the three lines in its corner show it. */
 #btn-menu { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; border-radius: var(--r-sm); background: none; box-shadow: none; pointer-events: auto; }
@@ -403,7 +409,7 @@ button.htile:focus-visible { outline: 3px solid var(--brass-hi); outline-offset:
 #re-hands li::before { content: ''; align-self: stretch; border-radius: 3px; background: var(--teal); }
 #re-hands li[data-team="them"]::before, #re-hands li[data-team="1"]::before { background: #ff8f78; }
 #re-hands .w { font: bold 16px var(--body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#re-hands .w small { display: block; font: 500 12px var(--body); color: var(--dim); }
+#re-hands .w small { display: block; font: 500 13px var(--body); color: var(--dim); }
 #re-hands .ts { display: flex; gap: 4px; }
 #re-hands .tile { width: 20px; height: 40px; flex: none; }
 #re-hands .n { text-align: right; font: 700 20px/1 'Barlow Condensed'; color: var(--parch); white-space: nowrap; }
@@ -439,10 +445,10 @@ button.htile:focus-visible { outline: 3px solid var(--brass-hi); outline-offset:
 /* ---------- shell odds and ends ---------- */
 #mute svg { width: 22px; height: 22px; fill: currentColor; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } #mute svg path + path { fill: none; }
 #mute { display: grid; place-items: center; } #mute .no, #mute.off .on { display: none; } #mute.off .no { display: inline; }
-#btn-lang { position: absolute; left: 14px; bottom: 12px; min-height: 40px; }
-#btn-how { position: absolute; left: 132px; bottom: 12px; min-height: 40px; }
-#support { position: absolute; right: 14px; bottom: 14px; max-width: 330px; padding: 6px 10px; border-radius: var(--r-sm); font: bold 13px/1.25 var(--body); color: var(--dim); text-align: right; text-decoration: none; pointer-events: auto; }
-#support span { text-decoration: underline; text-decoration-color: rgba(169,191,208,.5); text-underline-offset: 3px; } #support small { display: block; font: 500 11.500px var(--body); opacity: .8; }
+#btn-lang { position: absolute; left: 14px; bottom: 12px; min-height: 44px; }
+#btn-how { position: absolute; left: 132px; bottom: 12px; min-height: 44px; }
+#support { position: absolute; right: 14px; bottom: 12px; max-width: 330px; padding: 7px 10px; border-radius: var(--r-sm); font: bold 13px/1.25 var(--body); color: var(--dim); text-align: right; text-decoration: none; pointer-events: auto; }
+#support span { text-decoration: underline; text-decoration-color: rgba(169,191,208,.5); text-underline-offset: 3px; } #support small { display: block; font: 500 12.5px var(--body); opacity: .85; }
 #support:focus-visible { outline: 3px solid var(--brass-hi); }
 .screen h1 { font-size: 88px; } .tag { margin: 8px 0 18px; }
 #title .menu { gap: 9px; }
@@ -456,8 +462,8 @@ button.htile:focus-visible { outline: 3px solid var(--brass-hi); outline-offset:
 #lobby-settings { margin-top: 10px; } #lobby-settings .stakes-row { margin: 0 0 8px; justify-content: space-between; }
 #lobby .menu { margin-top: 8px; } #lobby-players li { padding: 3px 8px; margin-bottom: 3px; min-height: 30px; } .pl-name { font-size: 16px; } .pl-tag { font-size: 12px; text-transform: none; letter-spacing: 0; }
 #lobby-players li.cpu .pl-name { font-weight: 500; color: var(--dim); }
-.pl-pair { flex: none; width: 62px; font: bold 12px var(--body); color: var(--teal); } li[data-team="1"] .pl-pair { color: #ff9c86; }
-#lobby-swap { width: 100%; margin: 6px 0 2px; min-height: 42px; font-size: 15px; }
+.pl-pair { flex: none; width: 62px; font: bold 13px var(--body); color: var(--teal); } li[data-team="1"] .pl-pair { color: #ff9c86; }
+#lobby-swap { width: 100%; margin: 6px 0 2px; min-height: 44px; font-size: 15px; }
 .readonly { pointer-events: none; } .readonly .stake:not(.on) { opacity: .4; }
 #join-input { letter-spacing: 3px; text-transform: uppercase; } #join-input::placeholder { letter-spacing: 3px; } .screen .sub { font-size: 16px; }
 .rank { font: 700 64px/1 'Barlow Condensed'; color: var(--parch); text-shadow: 3px 3px 0 var(--ink); margin: 4px 0; } .rank small { font: bold 18px var(--body); color: var(--dim); padding: 0 10px; }

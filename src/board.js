@@ -4,7 +4,10 @@ import { layoutLine, ghostSpot, handXs, HAND } from './layout.js';
 import { tileEl, tileName } from './tiles.js';
 import { t } from './i18n.js';
 
-const at = (s, lift = 0) => `translate(${s.x}px,${s.y - lift}px) rotate(${s.rot}deg)`;
+// A tile on the table is moved as a whole and turned inside (--rot, on its drawing), so its shadow always falls the
+// same way whichever way the tile lies.
+const at = (s, lift = 0, tilt = 0) => `translate(${s.x}px,${s.y - lift}px) rotate(${tilt}deg)`;
+const lay = (el, s) => { el.style.setProperty('--u', s.u); el.style.setProperty('--rot', s.rot + 'deg'); el.style.transform = at(s); };
 export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // A played tile flies to its place and touches the wood this long after it left the hand (seconds): the moment for
 // its sound. A batida is lifted and slammed, and lands later.
@@ -30,14 +33,13 @@ export class Board {
       let el = this.els.get(c.t);
       const fresh = !el;
       if (fresh) { el = tileEl(c.t, 'div', 'btile'); el.setAttribute('role', 'img'); el.setAttribute('aria-label', sayTile(c.t)); this.root.append(el); this.els.set(c.t, el); }
-      el.style.setProperty('--u', s.u);
-      el.style.transform = at(s);
+      lay(el, s);
       el.classList.toggle('last', c.t === lastPlayed);
       if (fresh && animate && !reduced()) {
         const o = from(c) || { x: s.x, y: s.y - 40 };
         if (slam && c.t === lastPlayed) { this.slam(el, s, o, slam); return; }
         el.animate([
-          { transform: `translate(${o.x}px,${o.y}px) rotate(${s.rot - 18}deg) scale(1.5)`, opacity: 0.4, offset: 0 },
+          { transform: at(o, 0, -18) + ' scale(1.5)', opacity: 0.4, offset: 0 },
           { transform: at(s, 7) + ' scale(1.16)', opacity: 1, offset: 0.72 },
           { transform: at(s) + ' scale(1)', opacity: 1, offset: 1 },
         ], { duration: 340, easing: 'cubic-bezier(.2,.75,.3,1)' });
@@ -47,7 +49,7 @@ export class Board {
   // The last tile of a hand: carried over its place, held a beat, and brought down. The table shows the blow.
   slam(el, s, o, n) {
     el.animate([
-      { transform: `translate(${o.x}px,${o.y}px) rotate(${s.rot - 24}deg) scale(1.5)`, opacity: 0.4, offset: 0, easing: 'cubic-bezier(.2,.7,.3,1)' },
+      { transform: at(o, 0, -24) + ' scale(1.5)', opacity: 0.4, offset: 0, easing: 'cubic-bezier(.2,.7,.3,1)' },
       { transform: at(s, 30) + ' scale(1.9)', opacity: 1, offset: 0.52, easing: 'cubic-bezier(.6,0,.9,.3)' },
       { transform: at(s) + ' scale(.94)', opacity: 1, offset: 0.8 },
       { transform: at(s) + ' scale(1)', opacity: 1, offset: 1 },
@@ -69,7 +71,7 @@ export class Board {
     for (const side of sides) {
       const s = ghostSpot(view.chain, view.origin, tile, side, view.ends, this.u);
       const b = tileEl(tile, 'button', 'btile ghost' + (side === hint ? ' hint' : ''));
-      b.style.setProperty('--u', s.u); b.style.transform = at(s);
+      lay(b, s);
       b.setAttribute('aria-label', t('aria.end' + side) + ': ' + sayTile(tile));
       b.addEventListener('click', () => pick(side));
       this.root.append(b); this.ghosts.push(b);
