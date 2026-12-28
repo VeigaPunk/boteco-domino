@@ -12,7 +12,7 @@
 <link rel="modulepreload" href="./src/net.js"><link rel="modulepreload" href="./src/i18n.js">
 </head>
 <body>
-<!-- Words come from src/i18n.js: data-t fills the text, data-h trusted markup, data-a the aria-label. -->
+<!-- Words come from src/i18n.js: data-t fills the text, data-a the aria-label, data-p the placeholder. -->
 <div id="frame">
 <canvas id="game" width="960" height="540" aria-hidden="true"></canvas>
 <p id="turn-hint"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="10" width="12" height="19" rx="2"/><path d="M8.5 26h3"/><path d="M19 5.5a10 10 0 0 1 9 9.5"/><path d="M25 13l3 2.2 2-3.2"/></svg><span data-t="turnHint"></span></p>
@@ -135,17 +135,17 @@
         <div class="lb-head lb-room"><span data-t="lobby.code"></span> <b id="lobby-code" class="lb-code"></b></div>
         <div class="lb-invite"><button id="invite-copy" class="brass"></button><button id="invite-share" class="brass" data-t="lobby.share"></button></div>
         <label class="lb-head" for="lobby-name" data-t="lobby.name"></label>
-        <input id="lobby-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false">
+        <input id="lobby-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" data-p="name.ph">
         <div id="lobby-settings">
           <div class="stakes-row"><span class="intro-k" data-t="length"></span><div class="stakes" data-choice="target" data-room></div></div>
           <div class="stakes-row"><span class="intro-k" data-t="level"></span><div class="stakes" data-choice="level" data-room></div></div>
+          <div id="lobby-toggles"></div>
         </div>
       </div>
       <div class="lb-panel">
         <div class="lb-head"><span data-t="lobby.people"></span> <span id="lobby-count" class="lb-dim"></span></div>
         <ul id="lobby-players"></ul>
         <button id="lobby-swap" class="ghost" data-t="lobby.swap"></button>
-        <div id="lobby-toggles"></div>
         <p class="lb-note" data-t="lobby.note"></p>
       </div>
     </div>
@@ -162,7 +162,7 @@
       <label class="lb-head" for="join-input" data-t="join.codeL"></label>
       <input id="join-input" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="K7MP2Q" aria-describedby="join-status">
       <label class="lb-head" for="join-name" data-t="join.nameL"></label>
-      <input id="join-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" enterkeyhint="go">
+      <input id="join-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" enterkeyhint="go" data-p="name.ph">
     </div>
     <p id="join-status" class="sub" role="status" aria-live="polite"></p>
     <div class="menu row">

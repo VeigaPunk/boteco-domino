@@ -47,6 +47,7 @@ setLang(store.get('lang', /^pt/i.test(navigator.language || '') ? 'pt' : 'en'));
 document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
 for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
 for (const el of document.querySelectorAll('[data-a]')) el.setAttribute('aria-label', t(el.dataset.a));
+for (const el of document.querySelectorAll('[data-p]')) el.placeholder = t(el.dataset.p);
 // The rules. These strings carry markup from src/i18n.js only.
 function paintRules() {
   const fill = (root, key, n, vars) => { root.replaceChildren(...Array.from({ length: n }, (_, i) => { const li = document.createElement('li'); li.innerHTML = t(key + (i + 1), vars); return li; })); };
