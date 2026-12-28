@@ -8,6 +8,12 @@ Dominó de duplas, do jeito que se joga em mesa de bar, para Android. Você e su
 
 Curtiu? Apoie o autor: [assine o Open Design](https://go.open-design.ai/?utm_source=affiliate&utm_medium=creator&utm_campaign=affiliate_evergreen&utm_content=aff_043&ref=88c238593f8e430784a0777a6ea27868) (link de afiliado, o autor ganha comissão).
 
+## iPhone e iPad
+
+O mesmo jogo, na mesma mesa online, em `ios/` (iOS 16 ou mais novo). Não está na App Store: o arquivo `.ipa` se instala com SideStore, AltStore ou Sideloadly, que o assinam com o seu Apple ID. Com um Apple ID gratuito a assinatura vale 7 dias e o SideStore e o AltStore a renovam.
+
+O GitHub Actions (`.github/workflows/ios.yml`) compila num Mac, confere o `.ipa` e joga uma rodada inteira no simulador de iPhone; o arquivo sai no artefato `boteco-domino-ipa`. Ainda não foi testado num iPhone de verdade. A música é Ogg Vorbis: iPhones com iOS antigo, sem suporte a esse formato, ficam só com os efeitos. Em segundo plano o iOS mantém uma mesa online por cerca de 30 segundos.
+
 ## Regras
 
 - 28 pedras, do duplo zero ao duplo seis. Quatro jogadores, sete pedras cada, duas duplas: quem senta na sua frente joga com você.
@@ -38,6 +44,7 @@ Curtiu? Apoie o autor: [assine o Open Design](https://go.open-design.ai/?utm_sou
 | `src/room.js`, `src/net.js` | Salas online: o anfitrião comanda; PeerJS só apresenta os aparelhos. |
 | `src/i18n.js` | Todos os textos, PT e EN. |
 | `android/` | O aplicativo: uma WebView com os arquivos deste repositório. |
+| `ios/` | O aplicativo para iPhone e iPad: uma WKWebView com os mesmos arquivos. |
 | `showcase/` | Vídeos de divulgação, cartão, roteiros de narração e o texto do post. |
 
 ```sh
