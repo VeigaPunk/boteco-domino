@@ -55,7 +55,6 @@ final class BotecoDominoUITests: XCTestCase {
         let next = button(app, "Next round"), advice = button(app, "Ask the waiter")
         let told = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Waiter: ")).firstMatch
         let end = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Play on the ")).firstMatch
-        let otherEnd = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Play on the right end")).firstMatch
         var moves = 0, ends = 0
         try require("the end of the first round", 420) {
             if next.exists && next.isHittable { return true }
@@ -64,12 +63,8 @@ final class BotecoDominoUITests: XCTestCase {
                 if let seen = try? end.snapshot() {
                     print("note: end \(ends) at \(seen.frame)")
                     let origin = app.coordinate(withNormalizedOffset: .zero), f = seen.frame
-                    switch ends % 5 {
-                    case 0, 1: origin.withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
-                    case 2: origin.withOffset(CGVector(dx: f.midX, dy: f.midY)).press(forDuration: 0.12)
-                    case 3: origin.withOffset(CGVector(dx: f.maxX - 2, dy: f.maxY - 2)).tap()
-                    default: if otherEnd.exists { otherEnd.tap() }
-                    }
+                    // WebKit reports the outline's own corner but the size of the whole line; the outline is some 14 by 28 points.
+                    origin.withOffset(CGVector(dx: f.minX + 7, dy: f.minY + 15 + CGFloat(ends % 3) * 3)).tap()
                     if ends == 1 { shot("03-both-ends") }
                     ends += 1
                     settle(0.7)
