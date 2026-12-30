@@ -11,7 +11,7 @@ import { tileEl } from './src/tiles.js';
 import { createMusicPlayer } from './src/music.js';
 import { createHost, createGuest, cleanName, cleanSettings, parseRoomCode, MAX_HUMANS } from './src/room.js';
 import { seatSpots } from './src/layout.js';
-import { lobbySupported, hostRoom, joinRoom, failureKey } from './src/net.js';
+import { lobbySupported, hostRoom, joinRoom, failureKey, inviteLink } from './src/net.js';
 import { t, lang, setLang } from './src/i18n.js';
 
 const KEY = k => `boteco-domino.${k}`;
@@ -49,9 +49,10 @@ for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.da
 for (const el of document.querySelectorAll('[data-a]')) el.setAttribute('aria-label', t(el.dataset.a));
 for (const el of document.querySelectorAll('[data-p]')) el.placeholder = t(el.dataset.p);
 // The rules. These strings carry markup from src/i18n.js only.
-function paintRules(target = settings.target) {
+function paintRules(rules = settings) {
   const fill = (root, key, n, vars) => { root.replaceChildren(...Array.from({ length: n }, (_, i) => { const li = document.createElement('li'); li.innerHTML = t(key + (i + 1), vars); return li; })); };
-  fill($('intro-rules'), 'intro.', 3, { n: settings.target }); fill($('how-list'), 'how.', 7, { n: target });
+  const vars = { n: rules.target, carroca: rules.bonus ? 2 : 1, laelo: rules.bonus ? 3 : 1, cruzada: rules.bonus ? 4 : 1, tieNote: t(rules.carry ? 'how.tieCarry' : 'how.tieNone') };
+  fill($('intro-rules'), 'intro.', 3, { n: settings.target }); fill($('how-list'), 'how.', 7, vars);
   $('how-sub').innerHTML = t('how.sub');
 }
 
@@ -106,6 +107,9 @@ stage.addEventListener('scroll', () => { stage.scrollTop = 0; stage.scrollLeft =
 fit();
 // A long press on a touch screen opens no menu (save image, select); text fields keep theirs.
 addEventListener('contextmenu', e => { if (!(e.target instanceof HTMLInputElement) && (e.pointerType === 'touch' || matchMedia('(pointer: coarse)').matches)) e.preventDefault(); });
+// Pinch zoom never scales the fixed stage: mobile browsers may ignore user-scalable=no, and iOS has no touch-action pinch-zoom support.
+for (const type of ['gesturestart', 'gesturechange', 'gestureend']) addEventListener(type, e => e.preventDefault(), { passive: false });
+addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
 // ---------- modules ----------
 const renderer = createRenderer(g);
@@ -515,7 +519,7 @@ function paintRoundEnd() {
   const show = v.phase !== 'playing' && !!l && performance.now() >= panelAt;
   if (!show) { setHidden(el, true); el.key = ''; return; }
   const final = v.phase === 'over';
-  setText($('btn-continue'), t(final ? 'btn.final' : v.ready ? 'btn.waiting' : 'btn.next')); setDisabled($('btn-continue'), !final && v.ready);
+  setText($('btn-continue'), t(final ? 'btn.final' : (v.ready || v.you < 0) ? 'btn.waiting' : 'btn.next')); setDisabled($('btn-continue'), !final && (v.ready || v.you < 0));
   const key = l.round + ':' + v.phase + ':' + v.you;
   if (el.key === key) return;
   el.key = key;
@@ -656,7 +660,7 @@ function showResult() {
   $('res-toast').textContent = mine < 0 ? t('res.toast.watch', { team: t('team.' + (1 - v.winner)) }) : t(win ? 'res.toast.win' : 'res.toast.loss');
   const us = mine < 0 ? 0 : mine;
   $('res-rank').replaceChildren(make('small', '', teamName(v, us)), `${v.score[us]} × ${v.score[1 - us]}`, make('small', '', teamName(v, 1 - us)));
-  $('res-detail').textContent = [t('res.rounds', { n: v.round }), !inRoom() && !shared() && tally.moves ? t('res.review', { a: tally.same, b: tally.moves }) : ''].join(' ');
+  $('res-detail').textContent = [t('res.rounds', { n: v.round }), !inRoom() && !shared() && tally.moves ? (tally.moves === 1 ? t('res.review1', { a: tally.same }) : t('res.review', { a: tally.same, b: tally.moves })) : ''].join(' ');
   const k = session.kind;
   $('again').hidden = k === 'guest'; $('res-setup').hidden = k !== 'solo'; $('res-lobby').hidden = k !== 'host'; $('res-wait').hidden = k !== 'guest';
   $('res-title-btn').textContent = t(k === 'host' ? 'lobby.close' : k === 'guest' ? 'menu.leave' : 'res.title');
@@ -671,6 +675,7 @@ function showRecord() {
 // ---------- online tables ----------
 const roomParam = new URLSearchParams(location.search).get('room');
 let roomCode = null, roomNet = null, seenDeal = 0, clock = null, joinAttempt = 0, noticeRetry = null;
+let connectingCount = 0, connectingCode = null;
 const savedName = () => cleanName(store.get('name', ''), '');
 
 // A worker timer keeps firing at 10 Hz in a background tab, where page timers are throttled; the host still derives
@@ -721,10 +726,12 @@ async function createLobby() {
   leaveRoom();
   people = null; viewer = SELF;
   const room = createHost({ L, hostName: savedName() || t('lobby.host'), settings: cleanSettings(store.get('lobby', null), cleanSettings(settings)), now: () => performance.now(), random: mulberry(freshSeed()) });
+  room.setHidden(document.hidden);
   session = hostSession(room); seenDeal = 0; roomCode = null;
   room.onChange = onRoom;
   startClock(() => room.pump());
   showLobby();
+  connectingCount++; connectingCode = null;
   try {
     const net = await hostRoom({ attach: ch => room.attach(ch), onTrouble: x => console.debug('lobby: ' + x) });
     if (session.room !== room) { net.close(); return; }
@@ -735,6 +742,8 @@ async function createLobby() {
     if (session.room !== room) return;
     leaveRoom();
     showNotice(t('notice.noLobby'), t(failureKey(e, 'host')), createLobby);
+  } finally {
+    if (--connectingCount === 0) connectingCode = null;
   }
 }
 
@@ -757,18 +766,23 @@ async function joinLobby() {
   const resume = saved && saved.code === code && typeof saved.secret === 'string' ? saved.secret : undefined;
   const busy = b => { for (const id of ['join-go', 'join-name', 'join-input']) $(id).disabled = b; };
   busy(true); $('join-status').textContent = t('join.going');
+  connectingCount++; connectingCode = code;
   let room = null;
   try {
     const ch = await joinRoom({ code, onText: x => room?.receive(x), onClose: () => room?.dropped() });
     if (attempt !== joinAttempt) { ch.close(); return; }
     room = createGuest({ channel: ch, name, resume, now: () => performance.now() });
+    room.setHidden(document.hidden);
     roomNet = ch; session = guestSession(room); seenDeal = 0; roomCode = code;
     room.onChange = onRoom;
     startClock(() => room.pulse());
     room.start();
   } catch (e) {
     if (attempt === joinAttempt) showNotice(t('notice.noJoin'), t(failureKey(e, 'guest')), () => { showJoin(code); joinLobby(); });
-  } finally { busy(false); }
+  } finally {
+    if (--connectingCount === 0) connectingCode = null;
+    busy(false);
+  }
 }
 
 // Host and guest rooms call this whenever something changed.
@@ -789,13 +803,24 @@ function onRoom() {
   else paintLobby();
 }
 function roomEnded(r) {
-  // A guest whose own network dropped sees the same close as a host leaving; its seat stays saved so the code rejoins.
-  const reason = r.reason, offline = navigator.onLine === false;
-  if ((reason === 'host-left' || reason === 'closed') && !offline) store.set('room', null);
+  // Only the host's explicit close is 'host-left' (that table is gone); drops and silence are 'lost' and keep the secret.
+  const reason = r.reason, offline = navigator.onLine === false, code = roomCode, seated = !!r.id;
   leaveRoom();
-  const known = { full: ['notice.full', 'notice.full.d'], replaced: ['notice.replaced', 'notice.replaced.d'], version: ['notice.version', 'notice.version.d'], lost: ['notice.noJoin', 'notice.lost.d'] };
-  const [a, b] = known[reason] || (offline ? ['notice.offline', 'notice.offline.d'] : ['notice.left', 'notice.left.d']);
-  showNotice(t(a), t(b));
+  const known = { full: ['notice.full', 'notice.full.d'], replaced: ['notice.replaced', 'notice.replaced.d'], version: ['notice.version', 'notice.version.d'] };
+  let keys, retry = null;
+  if (known[reason]) keys = known[reason];
+  else if (reason === 'lost' && !offline) {
+    keys = seated ? ['notice.dropped', 'notice.dropped.d'] : ['notice.noJoin', 'notice.lost.d'];
+    retry = code ? () => { showJoin(code); joinLobby(); } : null;
+  } else if (reason === 'lost' || offline) {
+    keys = ['notice.offline', 'notice.offline.d'];
+    retry = code ? () => showJoin(code) : null;
+  } else {
+    if (reason === 'host-left') store.set('room', null);
+    keys = ['notice.left', 'notice.left.d'];
+    retry = code ? () => showJoin(code) : null;
+  }
+  showNotice(t(keys[0]), t(keys[1]), retry);
 }
 
 function showLobby() {
@@ -851,7 +876,7 @@ function commitName() {
   if (!name || name === savedName()) return;
   store.set('name', name); session.room?.setName(name);
 }
-const invitation = () => t('invite', { code: roomCode });
+const invitation = () => t('invite', { code: roomCode }) + '\n' + inviteLink(roomCode);
 async function copyInvite() {
   if (!roomCode) return;
   let ok = false;
@@ -876,16 +901,17 @@ function showJoin(code = '') {
   $('join-input').removeAttribute('aria-invalid');
   setScreen('join');
   (code && !savedName() ? $('join-name') : $('join-input')).focus();
+  if (code && savedName()) $('join-input').select(); // typing another code replaces it
 }
 
 // ---------- buttons ----------
 const on = (id, fn) => $(id).addEventListener('click', e => { audio.unlock(); audio.sfx('click'); fn(e); });
-on('btn-menu', openMenu); on('tm-back', () => setOverlay(null)); on('tm-how', () => { paintRules(view?.rules.target); setOverlay('help'); }); on('tm-leave', leaveTable);
+on('btn-menu', openMenu); on('tm-back', () => setOverlay(null)); on('tm-how', () => { paintRules(view?.rules || settings); setOverlay('help'); }); on('tm-leave', leaveTable);
 on('btn-continue', () => { if (view?.phase === 'over') showResult(); else { send({ type: 'continue' }); paintTable(); } });
 $('btn-advice').addEventListener('click', askAdvice);
 on('cover-go', acceptCover);
 on('intro-go', closeIntro);
-on('start', startTable); on('resume', resumeTable); on('btn-lobby', createLobby); on('btn-join', () => showJoin());
+on('start', startTable); on('resume', resumeTable); on('btn-lobby', createLobby); on('btn-join', () => { const r = store.get('room', null); showJoin(r && typeof r.code === 'string' ? r.code : ''); });
 on('btn-setup', () => { showSetup(); $('setup-go').focus({ preventScroll: true }); }); on('setup-go', startTable); on('setup-back', () => { setScreen('title'); focusTitle(); });
 on('btn-local', () => { showLocal(); $('local-go').focus({ preventScroll: true }); }); on('local-go', startShared); on('local-back', () => { setScreen('title'); focusTitle(); });
 on('btn-how', () => { paintRules(); setScreen('howto'); $('how-back').focus({ preventScroll: true }); });
@@ -935,7 +961,8 @@ const tableHeld = () => session === solo && (!!overlay || introOpen || coverSeat
 let acc = 0, last = performance.now(), steps = 0, paused = false;
 document.addEventListener('visibilitychange', () => {
   paused = document.hidden;
-  if (paused) { if (!inRoom()) audio.sleep(); } else { audio.wake(); last = performance.now(); acc = 0; }
+  if (inRoom()) session.room.setHidden?.(paused);
+  if (paused) { audio.sleep(); } else { audio.wake(); last = performance.now(); acc = 0; }
 });
 function frame(now) {
   const dt = Math.min(250, now - last); last = now;
@@ -952,8 +979,11 @@ function frame(now) {
 // ---------- hooks for the Android wrapper and the tests ----------
 window.__omGame = {
   getState: () => ({ screen, overlay, cover: coverSeat, phase: view?.phase ?? null, result: view?.result ?? null, view: view ? JSON.parse(JSON.stringify(view)) : null }),
-  // Room status: no hands, no secrets.
-  getRoom: () => (inRoom() ? { kind: session.kind, code: roomCode, deal: seenDeal, status: session.kind === 'guest' ? session.room.status : session.room.mode, lobby: session.kind === 'host' ? session.room.lobby() : session.room.lobby } : { kind: 'solo' }),
+  // Room status: no hands, no secrets. While opening/joining, connecting: true without changing kind (Android's probe).
+  getRoom: () => {
+    const r = inRoom() ? { kind: session.kind, code: roomCode, deal: seenDeal, status: session.kind === 'guest' ? session.room.status : session.room.mode, lobby: session.kind === 'host' ? session.room.lobby() : session.room.lobby } : { kind: 'solo' };
+    return connectingCount > 0 ? { ...r, connecting: true, code: connectingCode } : r;
+  },
   // The Android app's Back button: true when the page took the step itself.
   back: goBack,
   sendAction: send,
