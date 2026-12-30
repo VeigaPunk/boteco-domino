@@ -48,6 +48,7 @@ import java.util.regex.Pattern;
 public final class MainActivity extends Activity {
     private static final String ASSET_HOST = WebViewAssetLoader.DEFAULT_DOMAIN;
     private static final String START_URL = "https://" + ASSET_HOST + "/index.html";
+    private static final String STATE_URL = "pageUrl";
     private static final int NIGHT = 0xFF0B1C2B;
     /** Asked every two seconds: "kind code" (for example "host ABC234"), or "" when the page is not in a room. */
     private static final String ROOM_PROBE = "(function(){try{var g=window.__omGame;if(!g)return '';"
@@ -61,6 +62,8 @@ public final class MainActivity extends Activity {
     private static final String BACK = "(function(){try{return window.__omGame.back()===true;}catch(e){return false;}})()";
 
     private WebView webView;
+    /** The app's current URL, kept across process death and renderer restarts (replaceState does not load). */
+    private String currentUrl = START_URL;
     private WebViewAssetLoader assets;
     private final Handler handler = new Handler(Looper.getMainLooper());
     /** The current "kind code", or "" when no service should run. */
@@ -103,7 +106,12 @@ public final class MainActivity extends Activity {
 
         String invite = Invite.roomCode(getIntent());
         if (Invite.MALFORMED.equals(invite)) refuseInvite();
-        webView.loadUrl(pageUrl(invite));
+        String start = pageUrl(invite);
+        if (savedInstanceState != null && invite == null) {
+            String saved = savedInstanceState.getString(STATE_URL);
+            if (saved != null && isAppAsset(Uri.parse(saved))) start = saved;
+        }
+        loadPage(start);
     }
 
     /**
@@ -185,9 +193,16 @@ public final class MainActivity extends Activity {
         }
 
         @Override
+        public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+            super.doUpdateVisitedHistory(view, url, isReload);
+            rememberUrl(url);
+        }
+
+        @Override
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
             // The renderer died (crash or memory pressure): start over with a fresh WebView.
             if (view == webView) {
+                rememberUrl(view.getUrl());
                 webView = null;
                 if (view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
                 view.destroy();
@@ -215,6 +230,22 @@ public final class MainActivity extends Activity {
         return room == null || room.isEmpty() ? START_URL : START_URL + "?room=" + room;
     }
 
+    private void loadPage(String url) {
+        rememberUrl(url);
+        if (webView != null) webView.loadUrl(url);
+    }
+
+    private void rememberUrl(String url) {
+        if (url != null && isAppAsset(Uri.parse(url))) currentUrl = url;
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        if (webView != null) rememberUrl(webView.getUrl());
+        outState.putString(STATE_URL, currentUrl);
+        super.onSaveInstanceState(outState);
+    }
+
     private void refuseInvite() {
         Toast.makeText(this, R.string.bad_invite, Toast.LENGTH_LONG).show();
     }
@@ -237,13 +268,13 @@ public final class MainActivity extends Activity {
             if (webView == null || isFinishing()) return;
             if ("\"same\"".equals(state)) return;
             if ("\"idle\"".equals(state)) {
-                webView.loadUrl(pageUrl(room));
+                loadPage(pageUrl(room));
                 return;
             }
             new AlertDialog.Builder(this)
                     .setTitle(getString(R.string.switch_title, room))
                     .setMessage(R.string.switch_text)
-                    .setPositiveButton(R.string.switch_join, (d, w) -> { if (webView != null) webView.loadUrl(pageUrl(room)); })
+                    .setPositiveButton(R.string.switch_join, (d, w) -> loadPage(pageUrl(room)))
                     .setNegativeButton(R.string.switch_stay, null)
                     .show();
         });
@@ -346,8 +377,8 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        // Hides the page (visibilitychange), which pauses the game's music; timers keep running so a hosted
-        // table keeps answering its guests for as long as Android lets the app run.
+        // Hides the page (visibilitychange), which pauses the game's music and sound effects; timers keep running so
+        // a hosted table keeps answering its guests for as long as Android lets the app run.
         if (webView != null) webView.onPause();
         super.onPause();
     }

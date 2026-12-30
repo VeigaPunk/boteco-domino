@@ -24,6 +24,7 @@ export const LIMITS = {
   perSecond: 10,         // ... and refill rate (messages per second)
   strikes: 200,          // rate-limited messages before the host drops the connection
   silenceMs: 10000,      // no message for this long: the other side is gone
+  awayMs: 30000,         // hidden time credited back on return, at most this much (iOS background grace is ~30 s)
   pingMs: 2000,          // keep-alive interval when nothing else was sent
   viewEveryMs: 1000,     // a guest gets its view at least this often (for the turn clock)
   maxCatchUp: 600,       // ticks applied per pump at most; a longer stall catches up over several pumps
@@ -98,7 +99,7 @@ function defaultToken() {
 export function createHost({ L, hostName, settings, now, random, token = defaultToken }) {
   const ctx = { tick: 0, now: 0, random };
   let state = null, mode = 'lobby', deals = 0, dealAt = 0, nextId = 1, closed = false;
-  let opts = cleanSettings(settings);
+  let opts = cleanSettings(settings), hiddenSince = null;
   const self = { id: 'p0', name: cleanName(hostName, 'Host'), host: true, secret: null, port: null, connected: true };
   const members = [self];
   // Who sits where: member ids by seat, null for a seat the computer plays. The host is seat 0, so seat 2 is the
@@ -231,7 +232,8 @@ export function createHost({ L, hostName, settings, now, random, token = default
     if (closed) return;
     const t = now();
     for (const port of [...ports]) {
-      if (t - port.lastHeard > LIMITS.silenceMs) drop(port);
+      // While this page is hidden its timers may be suspended: silence then is not the guest going silent.
+      if (hiddenSince === null && t - port.lastHeard > LIMITS.silenceMs) drop(port);
       else if (t - port.lastSent > LIMITS.pingMs) sendTo(port, msg('ping', {}));
     }
     let n = 0;
@@ -263,6 +265,16 @@ export function createHost({ L, hostName, settings, now, random, token = default
       return { receive: text => receive(port, text), drop: () => drop(port) };
     },
     pump,
+    // visibilitychange: time spent hidden (capped at awayMs) does not count as guests going silent.
+    setHidden(h) {
+      const t = now();
+      if (h && hiddenSince === null) hiddenSince = t;
+      else if (!h && hiddenSince !== null) {
+        const credit = Math.min(t - hiddenSince, LIMITS.awayMs);
+        for (const port of ports) port.lastHeard = Math.min(t, port.lastHeard + credit);
+        hiddenSince = null;
+      }
+    },
     act: a => act(self, a, null),
     lobby: () => lobbyFor(self),
     view: () => (mode === 'table' && state ? L.viewFor(state, self.id, ctx) : null),
@@ -401,7 +413,7 @@ export function createGuest({ channel, name, resume, now }) {
     reason: null,           // refuse reason, or 'host-left' / 'lost' once closed
     id: null, secret: null, lobby: null, view: null, deal: 0, viewAt: 0, nack: null,
   };
-  let lastHeard = now(), lastSent = now();
+  let lastHeard = now(), lastSent = now(), hiddenSince = null;
   const out = (t, body) => { if (guest.status === 'refused' || guest.status === 'closed') return; lastSent = now(); try { channel.send(JSON.stringify(Object.assign({ v: PROTOCOL, t }, body))); } catch { /* drop handler */ } };
   const changed = () => { if (guest.onChange) guest.onChange(); };
   const end = (status, reason) => {
@@ -444,12 +456,23 @@ export function createGuest({ channel, name, resume, now }) {
       }
       changed();
     },
-    dropped() { end('closed', guest.status === 'joining' ? 'lost' : 'host-left'); },
+    // Only the host's explicit 'closed' message means 'host-left'; a dropped link or silence is 'lost'.
+    dropped() { end('closed', 'lost'); },
     pulse() {
       const t = now();
       if (guest.status === 'refused' || guest.status === 'closed') return;
-      if (t - lastHeard > LIMITS.silenceMs) { end('closed', 'host-left'); return; }
+      // While this page is hidden its timers may be suspended: silence then is not the host closing the table.
+      if (hiddenSince === null && t - lastHeard > LIMITS.silenceMs) { end('closed', 'lost'); return; }
       if (t - lastSent > LIMITS.pingMs) out('ping', {});
+    },
+    // visibilitychange: time spent hidden (capped at awayMs) does not count as the host going silent.
+    setHidden(h) {
+      const t = now();
+      if (h && hiddenSince === null) hiddenSince = t;
+      else if (!h && hiddenSince !== null) {
+        lastHeard = Math.min(t, lastHeard + Math.min(t - hiddenSince, LIMITS.awayMs));
+        hiddenSince = null;
+      }
     },
     act(a) { const c = cleanAction(a); if (!c) return false; out('act', { a: c }); return true; },
     setName(n) { out('name', { name: cleanName(n, '') }); },

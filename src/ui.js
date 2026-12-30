@@ -39,7 +39,7 @@ export class SeatPlates {
       // The tiles still in that hand, face down.
       const backs = q('.backs'), n = me || !playing ? 0 : s.count;
       if (backs.childElementCount !== n) backs.replaceChildren(...Array.from({ length: n }, () => make('i')));
-      backs.setAttribute('aria-label', t('aria.tiles', { n: s.count }));
+      if (n) backs.setAttribute('aria-label', n === 1 ? t('aria.tiles1') : t('aria.tiles', { n })); else backs.removeAttribute('aria-label');
       // The numbers this seat knocked on.
       const vd = q('.vd'), show = this.hints && playing && s.voids.length > 0;
       const text = show ? s.voids.join(' ') : '';

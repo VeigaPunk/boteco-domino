@@ -64,7 +64,7 @@ export function createMusicPlayer({ mount, store, onState }) {
   mount.innerHTML = `
 <div class="mp-dock">
   <button type="button" class="mp-btn mp-play" aria-label="${say('Play music')}">${svg('play')}</button>
-  <div class="mp-title"><span class="mp-title-text"></span></div>
+  <button type="button" class="mp-title" aria-expanded="false" aria-controls="mp-panel"><span class="mp-title-text"></span></button>
   <button type="button" class="mp-btn mp-next" aria-label="${say('Next track')}">${svg('next')}</button>
   <button type="button" class="mp-btn mp-open" aria-label="${say('Show playlist')}" aria-expanded="false" aria-controls="mp-panel">${svg('open')}</button>
 </div>
@@ -277,7 +277,7 @@ ${hasIntro ? `    <p class="mp-group" id="mp-g-intro">${t('mp.intro')}</p>
   const ms = typeof navigator !== 'undefined' && navigator.mediaSession;
   function mediaMeta() {
     if (!ms || typeof MediaMetadata === 'undefined') return;
-    try { ms.metadata = new MediaMetadata({ title: cur().title, artist: 'Boteco Presidente', album: 'Boteco Presidente' }); } catch {}
+    try { ms.metadata = new MediaMetadata({ title: cur().title, artist: 'Boteco Dominó', album: 'Boteco Dominó' }); } catch {}
   }
   if (ms) {
     const on = (a, f) => { try { ms.setActionHandler(a, f); } catch {} };
@@ -337,6 +337,7 @@ ${hasIntro ? `    <p class="mp-group" id="mp-g-intro">${t('mp.intro')}</p>
     panel.hidden = !v;
     paintTime();
     mount.classList.toggle('mp-open', v);
+    titleBox.setAttribute('aria-expanded', String(v));
     openBtn.setAttribute('aria-expanded', String(v));
     openBtn.setAttribute('aria-label', v ? say('Hide playlist') : say('Show playlist'));
     if (v) document.addEventListener('pointerdown', outside, true);

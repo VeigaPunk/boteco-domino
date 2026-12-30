@@ -21,7 +21,7 @@
   --ease-pop: cubic-bezier(.3,1.6,.5,1);
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: #040b12; overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+html, body { margin: 0; height: 100%; background: #040b12; overflow: hidden; overscroll-behavior: none; touch-action: pan-x pan-y;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 #frame { position: fixed; inset: 0; overflow: hidden; }
 #stage { position: absolute; left: 0; top: 0; width: 960px; height: 540px; transform-origin: 0 0; overflow: hidden;
@@ -229,9 +229,10 @@ button.stake.on { background: linear-gradient(#ecc576, #c6923e 55%, #b07f32); bo
   /* The music dock is wider here: the partner's plate slides over a little so a row of "sem" numbers stays clear of it. */
   #seats .plate.top { margin-left: -16px; max-width: 238px; }
   #mute::after { inset: -11px -9px -17px -11px; }
+  #btn-lang::after, #btn-how::after { inset: -10px -6px; }
 
   button.stake { min-height: 44px; padding: 5px 14px; }
-  button.stake::after { inset: -6px -3px; }
+  button.stake::after { inset: -7px -3px; }
   #intro-go { min-height: 48px; }
   #intro-go::after { inset: -9px -10px; }
 
