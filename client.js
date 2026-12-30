@@ -901,6 +901,7 @@ function showJoin(code = '') {
   $('join-input').removeAttribute('aria-invalid');
   setScreen('join');
   (code && !savedName() ? $('join-name') : $('join-input')).focus();
+  if (code && savedName()) $('join-input').select(); // typing another code replaces it
 }
 
 // ---------- buttons ----------
