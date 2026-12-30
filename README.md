@@ -1,6 +1,6 @@
 # Boteco Dominó: download
 
-`boteco-domino.apk` is the latest signed release (1.0.0), for Android 8.0 or newer.
+`boteco-domino.apk` is the latest signed release (1.0.2), for Android 8.0 or newer.
 
 - One-tap install: https://github.com/VeigaPunk/boteco-domino/raw/downloads/boteco-domino.apk
 - SHA-256: `c6c8d3026e5234eee84817d9a8b49c67b8116d38f1abf2e87f1e8c49940fa853`
