@@ -1,0 +1,21 @@
+{
+  "tag": "1.0.2",
+  "title": "Boteco Dominó 1.0.2",
+  "notes": "Instala por cima da versão anterior e mantém seus dados. Quem ficou na versão anterior continua jogando na mesma mesa.\n\n*It installs over the version before and keeps your data. Friends still on the version before can play at the same table.*\n\n## Novidades / What is new\n\n- Se a conexão cair, seu lugar fica guardado e **Tentar de novo** leva você de volta a ele. *If your connection drops, your seat is kept and **Try again** takes you back to it.*\n- **Entrar numa mesa** já traz o código da última mesa. *Join a table fills in the code of your last table.*\n- O convite leva um link que abre a mesa direto no app. *Invitations carry a link that opens the table in the app.*\n- **Como jogar** mostra os pontos e o desempate da mesa em que você está. *How to play shows the points and the tie rule of your table.*\n- Quem só assiste vê que a mesa espera os outros. *If you are only watching, the button says it is waiting for the others.*\n- Os sons da mesa param quando você sai do app. *Table sounds stop when you leave the app.*\n- Botões, fichas e músicas têm áreas de toque maiores. *Buttons, chips and tracks have larger touch areas.*\n\n## iPhone\n\n- Trocar de app logo depois de entrar não corta mais a entrada na mesa, e o teclado flutuante do iPad não encolhe mais o jogo. *Switching apps right after joining no longer cuts the join off, and a floating keyboard on the iPad no longer shrinks the game.*\n\n`boteco-domino-1.0.2.ipa` é a versão para iPhone e iPad, a partir do iOS 16.0. Instale com SideStore, AltStore ou Sideloadly, que assinam o app com o seu próprio Apple ID; com um Apple ID gratuito, é preciso renovar a cada 7 dias. Foi testada no simulador de iPhone, ainda não em um iPhone de verdade.\n\n*`boteco-domino-1.0.2.ipa` is the iPhone and iPad version, for iOS 16.0 or later. Install it with SideStore, AltStore or Sideloadly, which sign it with your own Apple ID; with a free Apple ID it has to be refreshed every 7 days. It was tested on the iPhone simulator, not yet on a real iPhone.*\n\nSHA-256:\n- `boteco-domino.apk`: `e34911f8985c3574e0f044eb1d0e716e1c8088b2422b153d5d668ed9955091a2`\n- `boteco-domino-1.0.2.ipa`: `1663da3a4baf20a9b0e8491e481af8a079ca39796d332c9fe1af46d0581ddb19`\n",
+  "files": [
+    {
+      "name": "boteco-domino.apk",
+      "branch": "downloads",
+      "path": "boteco-domino.apk",
+      "sha256": "e34911f8985c3574e0f044eb1d0e716e1c8088b2422b153d5d668ed9955091a2"
+    }
+  ],
+  "ipas": [
+    {
+      "run": 52825256248,
+      "artifact": "boteco-domino-ipa",
+      "name": "boteco-domino-1.0.2.ipa",
+      "sha256": "1663da3a4baf20a9b0e8491e481af8a079ca39796d332c9fe1af46d0581ddb19"
+    }
+  ]
+}
